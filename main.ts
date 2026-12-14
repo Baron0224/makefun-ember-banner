@@ -1,7 +1,9 @@
 // Ember Banner — a complete original turn-based tactics game (Node 22, standard library only).
-// Four lantern-keepers (Lancer, Archer, Warden, Sapper) defend a terraced valley on two
-// hand-made grid maps against ash raiders with telegraphed intent. Terrain matters: high
-// ground boosts hit and damage, pine forest covers defenders, rivers force bridge fights.
+// Four lantern-keepers (Lancer, Archer, Warden, Sapper) defend a terraced valley on three
+// hand-made grid maps against six kinds of ash raiders with telegraphed intent arrows.
+// Terrain matters: high ground boosts hit and damage, pine forest covers defenders, rivers
+// force bridge fights, and ember ground burns whoever ends a phase on it. Seven keeper
+// skills combine (Charge, Pin, Mark, Guard, Mend, Overwatch, Blast with knockback).
 // Every attack shows a damage preview (hit %, damage range, crit, each modifier explained,
 // and the counterattack faced) before the player commits, and misses say why. The game is
 // this directory's game/ folder: plain static files a desktop browser loads offline
