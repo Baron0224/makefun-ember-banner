@@ -72,11 +72,11 @@ function drawButton(ctx, buttons, button) {
   }
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
-  ctx.fillText(label, x + w / 2, sub ? y + h / 2 - 9 : y + h / 2);
+  ctx.fillText(label, x + w / 2, sub ? y + h / 2 - 7 : y + h / 2);
   if (sub) {
-    ctx.font = `12px ${FONT}`;
+    ctx.font = `11px ${FONT}`;
     ctx.fillStyle = PALETTE.muted;
-    ctx.fillText(sub, x + w / 2, y + h / 2 + 12);
+    ctx.fillText(sub, x + w / 2, y + h / 2 + 9);
   }
 }
 
@@ -91,6 +91,7 @@ function drawTerrainTile(ctx, terrain, x, y) {
   else if (terrain === 'bridge') ctx.fillStyle = PALETTE.bridge;
   else if (terrain === 'forest') ctx.fillStyle = PALETTE.forest;
   else if (terrain === 'high') ctx.fillStyle = PALETTE.high;
+  else if (terrain === 'ember') ctx.fillStyle = PALETTE.ember;
   else ctx.fillStyle = checker ? PALETTE.plain : PALETTE.plainAlt;
   ctx.fillRect(px, py, t, t);
   ctx.strokeStyle = 'rgba(20,26,18,0.35)';
@@ -99,8 +100,8 @@ function drawTerrainTile(ctx, terrain, x, y) {
   ctx.save();
   ctx.translate(px, py);
   if (terrain === 'forest') {
-    ctx.fillStyle = '#2c5230';
-    for (const [tx, ty, s] of [[18, 30, 15], [40, 22, 18], [30, 44, 13]]) {
+    ctx.fillStyle = '#1e3d24';
+    for (const [tx, ty, s] of [[18, 30, 17], [40, 22, 20], [30, 46, 15]]) {
       ctx.beginPath();
       ctx.moveTo(tx, ty - s);
       ctx.lineTo(tx - s * 0.55, ty + s * 0.5);
@@ -110,14 +111,43 @@ function drawTerrainTile(ctx, terrain, x, y) {
       ctx.fillRect(tx - 2, ty + s * 0.5, 4, 6);
     }
   } else if (terrain === 'high') {
+    ctx.fillStyle = '#8a713a';
+    ctx.beginPath();
+    ctx.moveTo(31, 10);
+    ctx.lineTo(50, 38);
+    ctx.lineTo(12, 38);
+    ctx.closePath();
+    ctx.fill();
+    ctx.fillStyle = '#e8dcc0';
+    ctx.beginPath();
+    ctx.moveTo(31, 10);
+    ctx.lineTo(38, 22);
+    ctx.lineTo(24, 22);
+    ctx.closePath();
+    ctx.fill();
     ctx.strokeStyle = '#6e5c2e';
     ctx.lineWidth = 3;
-    for (const oy of [22, 36, 50]) {
+    ctx.beginPath();
+    ctx.moveTo(14, 52);
+    ctx.lineTo(31, 42);
+    ctx.lineTo(48, 52);
+    ctx.stroke();
+  } else if (terrain === 'ember') {
+    ctx.strokeStyle = '#ff7a2e';
+    ctx.lineWidth = 2.5;
+    for (const [cx, cy, r] of [[18, 20, 6], [42, 34, 8], [24, 46, 5]]) {
       ctx.beginPath();
-      ctx.moveTo(14, oy);
-      ctx.lineTo(31, oy - 11);
-      ctx.lineTo(48, oy);
+      ctx.moveTo(cx - r, cy + r * 0.4);
+      ctx.lineTo(cx - r * 0.2, cy - r * 0.5);
+      ctx.lineTo(cx + r * 0.4, cy + r * 0.1);
+      ctx.lineTo(cx + r, cy - r * 0.6);
       ctx.stroke();
+    }
+    ctx.fillStyle = '#ffb03a';
+    for (const [gx, gy] of [[18, 20], [42, 34], [24, 46], [50, 14]]) {
+      ctx.beginPath();
+      ctx.arc(gx, gy, 2.6, 0, Math.PI * 2);
+      ctx.fill();
     }
   } else if (terrain === 'river') {
     ctx.strokeStyle = 'rgba(210,235,255,0.75)';
@@ -268,6 +298,36 @@ function drawUnitSilhouette(ctx, unit, cx, cy, scale = 1) {
     }
     ctx.strokeStyle = '#d9dee8'; ctx.lineWidth = 2.5; // sword
     ctx.beginPath(); ctx.moveTo(12, -16); ctx.lineTo(14, 8); ctx.stroke();
+  } else if (unit.cls === 'hexer') {
+    ctx.fillStyle = dark; // long robe
+    ctx.beginPath(); ctx.moveTo(-11, 15); ctx.lineTo(-7, -9); ctx.lineTo(7, -9); ctx.lineTo(11, 15); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = body;
+    ctx.beginPath(); ctx.moveTo(-8, 12); ctx.lineTo(-5, -8); ctx.lineTo(5, -8); ctx.lineTo(8, 12); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = dark; // pointed hood
+    ctx.beginPath(); ctx.moveTo(-8, -11); ctx.lineTo(0, -26); ctx.lineTo(8, -11); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = '#d9b48f'; ctx.beginPath(); ctx.arc(0, -12, 5, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = '#3a2a1a'; ctx.lineWidth = 2.5; // staff
+    ctx.beginPath(); ctx.moveTo(13, -18); ctx.lineTo(13, 14); ctx.stroke();
+    ctx.fillStyle = '#ff7ad9'; // hex orb
+    ctx.beginPath(); ctx.arc(13, -21, 5, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = '#ffd2f2'; ctx.lineWidth = 1.4;
+    ctx.beginPath(); ctx.arc(13, -21, 8, 0, Math.PI * 2); ctx.stroke();
+  } else if (unit.cls === 'bulwark') {
+    ctx.fillStyle = dark;
+    ctx.fillRect(-7, 2, 14, 13); // stubby legs behind the shield
+    ctx.fillStyle = body; // the great shield IS the silhouette
+    ctx.beginPath(); ctx.moveTo(-17, -16); ctx.lineTo(17, -16); ctx.lineTo(15, 6); ctx.lineTo(0, 16); ctx.lineTo(-15, 6); ctx.closePath(); ctx.fill();
+    ctx.strokeStyle = dark; ctx.lineWidth = 2.5;
+    ctx.beginPath(); ctx.moveTo(-17, -16); ctx.lineTo(17, -16); ctx.lineTo(15, 6); ctx.lineTo(0, 16); ctx.lineTo(-15, 6); ctx.closePath(); ctx.stroke();
+    ctx.fillStyle = '#9aa3b2'; // shield boss + rivets
+    ctx.beginPath(); ctx.arc(0, -3, 5, 0, Math.PI * 2); ctx.fill();
+    for (const [rx, ry] of [[-11, -12], [11, -12], [-11, 4], [11, 4]]) {
+      ctx.beginPath(); ctx.arc(rx, ry, 2, 0, Math.PI * 2); ctx.fill();
+    }
+    ctx.fillStyle = '#d9b48f'; ctx.beginPath(); ctx.arc(0, -20, 5.5, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = dark; ctx.fillRect(-7, -26, 14, 5); // flat helm
+    ctx.strokeStyle = '#d9dee8'; ctx.lineWidth = 2.5; // short spear over the rim
+    ctx.beginPath(); ctx.moveTo(15, -22); ctx.lineTo(17, 2); ctx.stroke();
   }
   ctx.restore();
 }
@@ -277,49 +337,64 @@ function drawUnitOnBoard(ctx, unit, view) {
   const isSelected = view.selectedId === unit.id;
   const isCurrent = view.currentEnemyId === unit.id;
   const done = unit.side === 'player' && view.state.phase === 'player' && unit.hasMoved && unit.hasActed;
-  // team ring
-  ctx.strokeStyle = unit.side === 'player' ? '#f2c94c' : '#ff5a4e';
-  ctx.lineWidth = 2.5;
+  // team base disc + ring: side reads at a glance even when shrunk
+  ctx.fillStyle = unit.side === 'player' ? 'rgba(242,201,76,0.30)' : 'rgba(255,90,78,0.30)';
   ctx.beginPath();
-  ctx.ellipse(px, py + 16, 17, 7, 0, 0, Math.PI * 2);
+  ctx.ellipse(px, py + 17, 20, 8.5, 0, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.strokeStyle = unit.side === 'player' ? '#f2c94c' : '#ff5a4e';
+  ctx.lineWidth = 3;
+  ctx.beginPath();
+  ctx.ellipse(px, py + 17, 20, 8.5, 0, 0, Math.PI * 2);
   ctx.stroke();
   ctx.save();
   if (done) ctx.globalAlpha = 0.55;
-  drawUnitSilhouette(ctx, unit, px, py, 1);
+  drawUnitSilhouette(ctx, unit, px, py, 1.18);
   ctx.restore();
   // letter badge
   ctx.fillStyle = unit.side === 'player' ? '#f2c94c' : '#ff5a4e';
   ctx.beginPath();
-  ctx.arc(px + 19, py + 18, 10, 0, Math.PI * 2);
+  ctx.arc(px + 21, py + 19, 11.5, 0, Math.PI * 2);
   ctx.fill();
+  ctx.strokeStyle = '#171a21';
+  ctx.lineWidth = 1.6;
+  ctx.stroke();
   ctx.fillStyle = '#171a21';
-  ctx.font = `bold 13px ${FONT}`;
+  ctx.font = `bold 15px ${FONT}`;
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
-  ctx.fillText(unit.letter, px + 19, py + 19);
+  ctx.fillText(unit.letter, px + 21, py + 20);
   // HP bar
-  const barW = 46;
-  ctx.fillStyle = 'rgba(10,12,16,0.75)';
-  ctx.fillRect(px - barW / 2, py - 32, barW, 9);
+  const barW = 54;
+  ctx.fillStyle = 'rgba(10,12,16,0.82)';
+  ctx.fillRect(px - barW / 2, py - 36, barW, 12);
   const frac = Math.max(0, unit.hp / unit.maxHp);
   ctx.fillStyle = frac > 0.5 ? '#63d68a' : frac > 0.25 ? '#f2c94c' : '#ff5a4e';
-  ctx.fillRect(px - barW / 2 + 1, py - 31, (barW - 2) * frac, 7);
+  ctx.fillRect(px - barW / 2 + 1, py - 35, (barW - 2) * frac, 10);
   ctx.fillStyle = '#ffffff';
-  ctx.font = `bold 11px ${FONT}`;
-  ctx.fillText(`${unit.hp}`, px, py - 27);
+  ctx.font = `bold 12px ${FONT}`;
+  ctx.fillText(`${unit.hp}`, px, py - 29.5);
   // status icons
-  ctx.font = `bold 13px ${FONT}`;
+  ctx.font = `bold 15px ${FONT}`;
   if (unit.shielded) {
     ctx.fillStyle = '#7ac2ff';
-    ctx.fillText('⛨', px - 20, py - 20);
+    ctx.fillText('⛨', px - 22, py - 22);
   }
   if (unit.rooted) {
     ctx.fillStyle = '#ffd94d';
-    ctx.fillText('⚓', px - 20, py + 2);
+    ctx.fillText('⚓', px - 22, py + 2);
+  }
+  if (unit.marked) {
+    ctx.fillStyle = '#ff7ad9';
+    ctx.fillText('◆', px + 22, py - 22);
+  }
+  if (unit.overwatch) {
+    ctx.fillStyle = '#7ac2ff';
+    ctx.fillText('◎', px - 22, py - 22);
   }
   if (done) {
     ctx.fillStyle = '#63d68a';
-    ctx.fillText('✓', px + 20, py - 20);
+    ctx.fillText('✓', px + 22, py - 22);
   }
   if (isSelected || isCurrent) {
     const pulse = 2 + Math.sin(view.time * 6) * 1;
@@ -337,7 +412,7 @@ function drawBoard(ctx, view) {
   for (let y = 0; y < BOARD.rows; y++) {
     for (let x = 0; x < BOARD.cols; x++) drawTerrainTile(ctx, terrainAt(state.map, x, y), x, y);
   }
-  // move range overlay (translucent: the board stays readable underneath)
+  // move range overlay (bold blue, cost number per tile; terrain still reads underneath)
   if (view.moveRange) {
     ctx.fillStyle = PALETTE.moveFill;
     for (const node of view.moveRange.values()) {
@@ -346,13 +421,40 @@ function drawBoard(ctx, view) {
       const py = BOARD.originY + node.y * BOARD.tile;
       ctx.fillRect(px + 2, py + 2, BOARD.tile - 4, BOARD.tile - 4);
       ctx.strokeStyle = PALETTE.moveEdge;
-      ctx.lineWidth = 1.6;
+      ctx.lineWidth = 2.6;
       ctx.strokeRect(px + 2.5, py + 2.5, BOARD.tile - 5, BOARD.tile - 5);
-      ctx.fillStyle = 'rgba(255,255,255,0.85)';
+      ctx.fillStyle = 'rgba(255,255,255,0.95)';
       ctx.beginPath();
-      ctx.arc(px + BOARD.tile / 2, py + BOARD.tile / 2, 3.5, 0, Math.PI * 2);
+      ctx.arc(px + BOARD.tile / 2, py + BOARD.tile / 2, 4, 0, Math.PI * 2);
       ctx.fill();
+      ctx.font = `bold 12px ${FONT}`;
+      ctx.textAlign = 'right';
+      ctx.textBaseline = 'bottom';
+      ctx.fillStyle = '#eaf4ff';
+      ctx.fillText(`${node.cost}`, px + BOARD.tile - 5, py + BOARD.tile - 3);
       ctx.fillStyle = PALETTE.moveFill;
+    }
+  }
+  // weapon-range brackets: every tile the selected keeper could strike from here
+  const selected = state.units.find((u) => u.id === view.selectedId);
+  if (selected?.alive && state.phase === 'player' && !selected.hasActed
+    && (view.abilityMode === 'attack' || view.abilityMode === 'pin' || view.abilityMode === 'mark')) {
+    ctx.strokeStyle = 'rgba(255,90,78,0.95)';
+    ctx.lineWidth = 3;
+    for (let ty = 0; ty < BOARD.rows; ty++) {
+      for (let tx = 0; tx < BOARD.cols; tx++) {
+        const distance = Math.abs(tx - selected.x) + Math.abs(ty - selected.y);
+        if (distance < selected.rangeMin || distance > selected.rangeMax) continue;
+        const px = BOARD.originX + tx * BOARD.tile;
+        const py = BOARD.originY + ty * BOARD.tile;
+        const arm = 11;
+        ctx.beginPath();
+        ctx.moveTo(px + 3, py + 3 + arm); ctx.lineTo(px + 3, py + 3); ctx.lineTo(px + 3 + arm, py + 3);
+        ctx.moveTo(px + BOARD.tile - 3 - arm, py + 3); ctx.lineTo(px + BOARD.tile - 3, py + 3); ctx.lineTo(px + BOARD.tile - 3, py + 3 + arm);
+        ctx.moveTo(px + BOARD.tile - 3, py + BOARD.tile - 3 - arm); ctx.lineTo(px + BOARD.tile - 3, py + BOARD.tile - 3); ctx.lineTo(px + BOARD.tile - 3 - arm, py + BOARD.tile - 3);
+        ctx.moveTo(px + 3 + arm, py + BOARD.tile - 3); ctx.lineTo(px + 3, py + BOARD.tile - 3); ctx.lineTo(px + 3, py + BOARD.tile - 3 - arm);
+        ctx.stroke();
+      }
     }
   }
   // blast area preview
@@ -406,22 +508,34 @@ function drawBoard(ctx, view) {
       ctx.fillText(`${step.cost}`, px, py + 0.5);
     }
   }
-  // enemy intent: dashed red lines from each raider to the keeper it will hunt
-  if (view.intents && state.phase === 'player') {
+  // enemy intent: bold dashed arrows from each raider to the keeper it will hunt
+  if (view.intents && view.intents.size > 0) {
     ctx.save();
-    ctx.strokeStyle = 'rgba(255,90,78,0.55)';
-    ctx.lineWidth = 2;
-    ctx.setLineDash([6, 5]);
+    ctx.strokeStyle = 'rgba(255,90,78,0.9)';
+    ctx.fillStyle = 'rgba(255,90,78,0.95)';
+    ctx.lineWidth = 3.4;
+    ctx.setLineDash([8, 5]);
     for (const [enemyId, targetId] of view.intents) {
       const enemy = state.units.find((u) => u.id === enemyId);
       const target = state.units.find((u) => u.id === targetId);
       if (!enemy?.alive || !target?.alive) continue;
       const a = tileCenter(enemy.x, enemy.y);
       const b = tileCenter(target.x, target.y);
+      const angle = Math.atan2(b.py - a.py, b.px - a.px);
+      const tipX = b.px - Math.cos(angle) * 26;
+      const tipY = b.py - Math.sin(angle) * 26;
       ctx.beginPath();
       ctx.moveTo(a.px, a.py);
-      ctx.lineTo(b.px, b.py);
+      ctx.lineTo(tipX, tipY);
       ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.beginPath();
+      ctx.moveTo(b.px - Math.cos(angle) * 12, b.py - Math.sin(angle) * 12);
+      ctx.lineTo(tipX - Math.cos(angle - 0.45) * 12, tipY - Math.sin(angle - 0.45) * 12);
+      ctx.lineTo(tipX - Math.cos(angle + 0.45) * 12, tipY - Math.sin(angle + 0.45) * 12);
+      ctx.closePath();
+      ctx.fill();
+      ctx.setLineDash([8, 5]);
     }
     ctx.restore();
   }
@@ -437,7 +551,7 @@ function drawBoard(ctx, view) {
     if (unit.alive) drawUnitOnBoard(ctx, unit, view);
   }
   // intent markers over threatened keepers
-  if (view.intents && state.phase === 'player') {
+  if (view.intents && view.intents.size > 0) {
     const threatened = new Set(view.intents.values());
     for (const unit of state.units) {
       if (!unit.alive || unit.side !== 'player' || !threatened.has(unit.id)) continue;
@@ -494,7 +608,7 @@ function drawHeader(ctx, view) {
   ctx.fillText('Tab cycle · Space end turn · Esc menu · M mute', 330, 46);
   // turn-order strip: one chip per unit in activation order
   const order = turnOrderUnits(state);
-  const chipW = 34;
+  const chipW = 36;
   const startX = CANVAS.width - order.length * (chipW + 4) - 10;
   ctx.font = `bold 11px ${FONT}`;
   ctx.fillStyle = PALETTE.muted;
@@ -509,28 +623,28 @@ function drawHeader(ctx, view) {
     if (!unit.alive) ctx.globalAlpha = 0.25;
     else if (done) ctx.globalAlpha = 0.55;
     ctx.fillStyle = unit.color;
-    roundRect(ctx, x, y, chipW, 30, 6);
+    roundRect(ctx, x, y, chipW, 34, 6);
     ctx.fill();
     if (isCurrent) {
       ctx.strokeStyle = '#ffffff';
-      ctx.lineWidth = 2.5;
+      ctx.lineWidth = 3;
       ctx.stroke();
     }
     ctx.fillStyle = '#171a21';
-    ctx.font = `bold 16px ${FONT}`;
+    ctx.font = `bold 18px ${FONT}`;
     ctx.textAlign = 'center';
-    ctx.fillText(unit.letter, x + chipW / 2, y + 13);
+    ctx.fillText(unit.letter, x + chipW / 2, y + 15);
     ctx.fillStyle = 'rgba(10,12,16,0.8)';
-    ctx.fillRect(x + 3, y + 24, chipW - 6, 4);
+    ctx.fillRect(x + 3, y + 27, chipW - 6, 5);
     ctx.fillStyle = '#63d68a';
-    ctx.fillRect(x + 3, y + 24, (chipW - 6) * Math.max(0, unit.hp / unit.maxHp), 4);
+    ctx.fillRect(x + 3, y + 27, (chipW - 6) * Math.max(0, unit.hp / unit.maxHp), 5);
     ctx.restore();
     if (!unit.alive) {
       ctx.strokeStyle = '#ff5a4e';
-      ctx.lineWidth = 2;
+      ctx.lineWidth = 2.5;
       ctx.beginPath();
       ctx.moveTo(x + 4, y + 4);
-      ctx.lineTo(x + chipW - 4, y + 26);
+      ctx.lineTo(x + chipW - 4, y + 30);
       ctx.stroke();
     }
   });
@@ -556,7 +670,7 @@ function drawSelectedUnitCard(ctx, view, buttons) {
     ctx.textAlign = 'left';
     ctx.fillText('Click a keeper (or press 1-4 / Tab) to command them.', x + 14, y + 44);
     ctx.fillText('Blue tiles: move range · Red rings: attackable foes', x + 14, y + 68);
-    ctx.fillText('Red dashes: who each raider will hunt next.', x + 14, y + 92);
+    ctx.fillText('Red arrows: who each raider will hunt next.', x + 14, y + 92);
     return;
   }
   drawUnitSilhouette(ctx, unit, x + 48, y + 84, 1.5);
@@ -572,6 +686,8 @@ function drawSelectedUnitCard(ctx, view, buttons) {
     unit.hasActed ? 'acted' : 'can act',
     unit.shielded ? 'SHIELDED' : '',
     unit.rooted ? 'ROOTED' : '',
+    unit.marked ? 'MARKED +2' : '',
+    unit.overwatch ? 'OVERWATCH' : '',
   ].filter(Boolean).join(' · ');
   ctx.fillStyle = '#9fd8ff';
   ctx.fillText(status, x + 92, y + 88);
@@ -580,20 +696,24 @@ function drawSelectedUnitCard(ctx, view, buttons) {
   ctx.fillText(unit.abilityText, x + 92, y + 112);
   // action buttons
   const by = y + 128;
-  const bw = 74;
   const gap = 6;
   let bx = x + 12;
   const defs = [
     { id: 'mode-attack', label: 'Attack', enabled: !unit.hasActed, active: view.abilityMode === 'attack' },
   ];
-  if (unit.cls === 'archer') defs.push({ id: 'mode-pin', label: 'Pin', enabled: !unit.hasActed, active: view.abilityMode === 'pin' });
+  if (unit.cls === 'archer') {
+    defs.push({ id: 'mode-pin', label: 'Pin', enabled: !unit.hasActed, active: view.abilityMode === 'pin' });
+    defs.push({ id: 'mode-mark', label: 'Mark', enabled: !unit.hasActed, active: view.abilityMode === 'mark' });
+  }
   if (unit.cls === 'warden') {
     defs.push({ id: 'mode-guard', label: 'Guard', enabled: !unit.hasActed, active: view.abilityMode === 'guard' });
     defs.push({ id: 'mode-mend', label: 'Mend', sub: `${unit.mendUses} left`, enabled: !unit.hasActed && unit.mendUses > 0, active: view.abilityMode === 'mend' });
+    defs.push({ id: 'mode-overwatch', label: 'Overwatch', enabled: !unit.hasActed, active: unit.overwatch });
   }
   if (unit.cls === 'sapper') defs.push({ id: 'mode-blast', label: 'Blast', sub: `${unit.blastUses} left`, enabled: !unit.hasActed && unit.blastUses > 0, active: view.abilityMode === 'blast' });
   defs.push({ id: 'undo-move', label: 'Undo move', enabled: unit.hasMoved && !unit.hasActed, active: false });
   defs.push({ id: 'wait', label: 'Wait', enabled: !(unit.hasMoved && unit.hasActed), active: false });
+  const bw = Math.min(76, Math.floor((w - 24 - (defs.length - 1) * gap) / defs.length));
   for (const def of defs) {
     drawButton(ctx, buttons, { ...def, x: bx, y: by, w: bw, h: 30 });
     bx += bw + gap;
@@ -611,12 +731,27 @@ function drawPreviewCard(ctx, view, buttons) {
     ctx.fillStyle = PALETTE.muted;
     ctx.font = `15px ${FONT}`;
     ctx.textAlign = 'left';
-    const lines = [
-      'Hover or click a red-ringed raider to see exactly',
-      'what will happen: hit chance, damage, crit, every',
-      'terrain modifier, and the counterattack you face.',
-      'Click the raider again (or Confirm) to strike.',
-    ];
+    const lines = view.abilityMode === 'blast'
+      ? [
+        'BLAST: 3x3 area, 3 damage to everyone caught —',
+        'friends included. Raiders are shoved 1 tile back:',
+        'a blocked shove slams for +2, and a raider shoved',
+        'onto ember ground scorches for 3 at phase end.',
+        'Click a tile in range 1-2 to detonate.',
+      ]
+      : view.abilityMode === 'mark'
+        ? [
+          'MARK: paint a raider in range 2-3. It takes +2',
+          'damage from every hit until its next phase —',
+          'set up the Lancer’s Charge and the Sapper’s Blast.',
+          'Click a red-ringed raider, then Confirm.',
+        ]
+        : [
+          'Hover or click a red-ringed raider to see exactly',
+          'what will happen: hit chance, damage, crit, every',
+          'terrain modifier, and the counterattack you face.',
+          'Click the raider again (or Confirm) to strike.',
+        ];
     lines.forEach((line, i) => ctx.fillText(line, x + 14, y + 42 + i * 22));
     return;
   }
@@ -624,10 +759,11 @@ function drawPreviewCard(ctx, view, buttons) {
   const defender = view.state.units.find((u) => u.id === preview.defenderId);
   if (!attacker || !defender) return;
   const isPin = view.abilityMode === 'pin';
+  const isMark = view.abilityMode === 'mark';
   ctx.fillStyle = PALETTE.text;
   ctx.font = `bold 19px ${FONT}`;
   ctx.textAlign = 'left';
-  ctx.fillText(isPin ? `${attacker.name} pins ${defender.name}` : `${attacker.name} → ${defender.name}`, x + 14, y + 36);
+  ctx.fillText(isPin ? `${attacker.name} pins ${defender.name}` : isMark ? `${attacker.name} marks ${defender.name}` : `${attacker.name} → ${defender.name}`, x + 14, y + 36);
   ctx.font = `15px ${FONT}`;
   ctx.fillStyle = PALETTE.muted;
   ctx.fillText(`Foe HP ${defender.hp}/${defender.maxHp} · distance ${preview.distance}`, x + 14, y + 62);
@@ -637,27 +773,31 @@ function drawPreviewCard(ctx, view, buttons) {
   ctx.fillStyle = PALETTE.text;
   ctx.font = `bold 19px ${FONT}`;
   if (isPin) ctx.fillText('to root (no damage)', x + 110, y + 92);
+  else if (isMark) ctx.fillText('to mark (+2 dmg taken)', x + 110, y + 92);
   else ctx.fillText(`hit · ${preview.dmgMin}-${preview.dmgMax} dmg · crit ${preview.crit}%`, x + 110, y + 92);
   ctx.font = `14px ${FONT}`;
   ctx.fillStyle = '#9fd8ff';
   const hitModifiers = preview.hitLines.slice(1);
   ctx.fillText(hitModifiers.length > 0 ? hitModifiers.join('  ·  ') : 'No hit modifiers — a clean shot.', x + 14, y + 120);
   ctx.fillStyle = '#ffd94d';
-  ctx.fillText(preview.dmgLines.length > 0 ? preview.dmgLines.join('  ·  ') : 'No damage modifiers.', x + 14, y + 139);
+  const dmgNotes = [...preview.dmgLines];
+  if (isMark) dmgNotes.push('Marked foes take +2 from every hit');
+  if (defender.cls === 'hexer') dmgNotes.push('Hexer: its hits Mark your keepers');
+  ctx.fillText(dmgNotes.length > 0 ? dmgNotes.join('  ·  ') : 'No damage modifiers.', x + 14, y + 139);
   ctx.fillStyle = '#ffb3ab';
-  if (preview.counter && !isPin) {
+  if (preview.counter && !isPin && !isMark) {
     ctx.fillText(`Counter: ${defender.name} strikes back ${preview.counter.dmgMin}-${preview.counter.dmgMax} dmg at ${preview.counter.hit}%`, x + 14, y + 158);
   } else {
-    ctx.fillText(isPin ? 'Pinned foes cannot move next turn.' : 'No counter — foe cannot reach you.', x + 14, y + 158);
+    ctx.fillText(isPin ? 'Pinned foes cannot move next turn.' : isMark ? 'Mark lasts until the foe’s next phase.' : 'No counter — foe cannot reach you.', x + 14, y + 158);
   }
-  drawButton(ctx, buttons, { id: 'confirm-attack', label: isPin ? 'Confirm Pin' : 'Confirm Attack', x: x + 14, y: y + 178, w: 170, h: 26, enabled: true, active: true });
+  drawButton(ctx, buttons, { id: 'confirm-attack', label: isPin ? 'Confirm Pin' : isMark ? 'Confirm Mark' : 'Confirm Attack', x: x + 14, y: y + 178, w: 170, h: 26, enabled: true, active: true });
   drawButton(ctx, buttons, { id: 'cancel-preview', label: 'Cancel', x: x + 194, y: y + 178, w: 110, h: 26, enabled: true, active: false });
 }
 
 function drawLogAndLegend(ctx, view) {
   const x = PANEL.x;
-  drawPanel(ctx, x, 466, PANEL.width, 96, 'COMBAT LOG');
-  ctx.font = `15px ${FONT}`;
+  drawPanel(ctx, x, 466, PANEL.width, 88, 'COMBAT LOG');
+  ctx.font = `14px ${FONT}`;
   ctx.textAlign = 'left';
   ctx.textBaseline = 'top';
   const lines = view.state.log.slice(-4);
@@ -666,21 +806,23 @@ function drawLogAndLegend(ctx, view) {
     let text = line;
     while (ctx.measureText(text).width > PANEL.width - 28 && text.length > 4) text = text.slice(0, -2);
     if (text !== line) text += '…';
-    ctx.fillText(text, x + 14, 466 + 34 + i * 16);
+    // 4 lines at 14px on a 14px step end at 553, inside the 466..554 panel.
+    ctx.fillText(text, x + 14, 466 + 31 + i * 14);
   });
-  drawPanel(ctx, x, 566, PANEL.width, 74, 'TERRAIN LEGEND');
+  drawPanel(ctx, x, 560, PANEL.width, 80, 'TERRAIN LEGEND');
   const entries = [
     ['high', 'High ground: +15% hit, +1 dmg from it'],
     ['forest', 'Pine forest: defender -20% to be hit · costs 2 move'],
     ['river', 'River: impassable — cross at a bridge'],
     ['bridge', 'Bridge: chokepoint — hold it, or be held'],
+    ['ember', 'Ember ground: 3 dmg at end of phase — shove foes on!'],
   ];
   entries.forEach(([terrain, text], i) => {
-    const ly = 566 + 28 + i * 11;
-    ctx.fillStyle = terrain === 'high' ? PALETTE.high : terrain === 'forest' ? PALETTE.forest : terrain === 'river' ? PALETTE.river : PALETTE.bridge;
-    ctx.fillRect(x + 14, ly + 1, 16, 11);
-    ctx.strokeStyle = 'rgba(0,0,0,0.4)';
-    ctx.strokeRect(x + 14, ly + 1, 16, 11);
+    const ly = 560 + 27 + i * 10.5;
+    ctx.fillStyle = terrain === 'high' ? PALETTE.high : terrain === 'forest' ? PALETTE.forest : terrain === 'river' ? PALETTE.river : terrain === 'ember' ? PALETTE.ember : PALETTE.bridge;
+    ctx.fillRect(x + 14, ly + 1, 16, 10);
+    ctx.strokeStyle = terrain === 'ember' ? '#ff7a2e' : 'rgba(0,0,0,0.4)';
+    ctx.strokeRect(x + 14, ly + 1, 16, 10);
     ctx.fillStyle = PALETTE.text;
     ctx.font = `12px ${FONT}`;
     ctx.fillText(text, x + 38, ly);
@@ -755,9 +897,9 @@ function drawTitleScreen(ctx, view, buttons) {
   // the four keepers on parade
   const keepers = [
     { cls: 'lancer', color: '#e8a33d', dark: '#8a5a17', name: 'Lancer', text: 'Charge +3 dmg' },
-    { cls: 'archer', color: '#4fb286', dark: '#1f6b4a', name: 'Archer', text: 'Pin roots foes' },
-    { cls: 'warden', color: '#5b8dd9', dark: '#2c4f86', name: 'Warden', text: 'Guard + Mend' },
-    { cls: 'sapper', color: '#c96bd8', dark: '#74358a', name: 'Sapper', text: '3x3 Blast' },
+    { cls: 'archer', color: '#4fb286', dark: '#1f6b4a', name: 'Archer', text: 'Pin + Mark' },
+    { cls: 'warden', color: '#5b8dd9', dark: '#2c4f86', name: 'Warden', text: 'Guard·Mend·Overwatch' },
+    { cls: 'sapper', color: '#c96bd8', dark: '#74358a', name: 'Sapper', text: 'Blast + shove' },
   ];
   keepers.forEach((keeper, i) => {
     const x = 340 + i * 200;
@@ -776,16 +918,24 @@ function drawTitleScreen(ctx, view, buttons) {
   ctx.textBaseline = 'top';
   const lines = [
     'Click a keeper, click a blue tile to move, click a red-ringed raider, read the',
-    'damage preview, then Confirm. High ground and forest change every shot —',
-    'the preview explains each modifier, and misses say why. Red dashes show',
-    'who each raider will hunt next. Defeat all raiders on both maps to win.',
+    'damage preview, then Confirm. High ground, forest and embers change every',
+    'fight — the preview explains each modifier, and misses say why. Red arrows',
+    'show who each raider will hunt next. Clear all 3 maps to save the valley.',
     'Keys: 1-4 select · Tab cycle · Space end turn · Esc menu · M mute',
   ];
   lines.forEach((line, i) => ctx.fillText(line, 310, 392 + i * 22));
-  drawButton(ctx, buttons, { id: 'start-map-1', label: '▶  Map 1 · Lantern Ford', x: 440, y: 530, w: 400, h: 48, enabled: true, active: true });
+  ctx.font = `bold 15px ${FONT}`;
+  ctx.fillStyle = PALETTE.accent;
+  ctx.textAlign = 'center';
+  ctx.fillText('3 maps · 10 unit kinds · 7 keeper skills · terrain that fights back', CANVAS.width / 2, 512);
+  drawButton(ctx, buttons, { id: 'start-map-1', label: '▶  Map 1 · Lantern Ford', x: 440, y: 530, w: 400, h: 44, enabled: true, active: true });
   drawButton(ctx, buttons, {
-    id: 'start-map-2', label: view.map2Unlocked ? '▶  Map 2 · Twin Terraces' : '🔒 Map 2 — win Map 1 to unlock',
-    x: 440, y: 590, w: 400, h: 48, enabled: view.map2Unlocked, active: false,
+    id: 'start-map-2', label: view.unlockedMaps >= 2 ? '▶  Map 2 · Twin Terraces' : '🔒 Map 2 — win Map 1 to unlock',
+    x: 440, y: 582, w: 400, h: 44, enabled: view.unlockedMaps >= 2, active: false,
+  });
+  drawButton(ctx, buttons, {
+    id: 'start-map-3', label: view.unlockedMaps >= 3 ? '▶  Map 3 · Ember Causeway' : '🔒 Map 3 — win Map 2 to unlock',
+    x: 440, y: 634, w: 400, h: 44, enabled: view.unlockedMaps >= 3, active: false,
   });
 }
 
@@ -799,35 +949,61 @@ function drawPauseMenu(ctx, buttons) {
 }
 
 function drawEndPanel(ctx, view, buttons, won) {
-  ctx.fillStyle = 'rgba(8,10,14,0.66)';
+  ctx.fillStyle = 'rgba(8,10,14,0.42)';
   ctx.fillRect(0, 0, CANVAS.width, CANVAS.height);
-  drawPanel(ctx, 340, 170, 600, 400, won ? 'VICTORY — THE VALLEY HOLDS' : 'DEFEAT — THE LANTERNS FALL');
+  drawPanel(ctx, 320, 124, 640, 486, won ? 'VICTORY — THE VALLEY HOLDS' : 'DEFEAT — THE LANTERNS FALL');
   const state = view.state;
   const standing = livingUnits(state.units, 'player').length;
   ctx.textAlign = 'center';
   ctx.textBaseline = 'top';
   if (won) {
-    ctx.font = `44px ${FONT}`;
+    ctx.font = `48px ${FONT}`;
     for (let i = 0; i < 3; i++) {
       ctx.fillStyle = i < view.stars ? '#f2c94c' : '#39415a';
-      ctx.fillText('★', CANVAS.width / 2 - 50 + i * 50, 226);
+      ctx.fillText('★', CANVAS.width / 2 - 54 + i * 54, 176);
     }
   }
   ctx.fillStyle = PALETTE.text;
-  ctx.font = `19px ${FONT}`;
+  ctx.font = `bold 20px ${FONT}`;
   const rows = [
-    `Turns used: ${state.round}`,
-    `Keepers standing: ${standing} / 4`,
+    `Turns used: ${state.round} · Keepers standing: ${standing} / 4`,
     `Damage dealt: ${state.stats.damageDealt} · Damage taken: ${state.stats.damageTaken}`,
     won && state.mapIndex === 0 ? 'Map 2 · Twin Terraces unlocked!' : '',
-    won && state.mapIndex === 1 ? 'Both maps cleared — the valley is safe. ★' : '',
+    won && state.mapIndex === 1 ? 'Map 3 · Ember Causeway unlocked!' : '',
+    won && state.mapIndex === 2 ? 'All 3 maps cleared — the valley is safe. ★' : '',
   ].filter(Boolean);
-  rows.forEach((row, i) => ctx.fillText(row, CANVAS.width / 2, 292 + i * 30));
-  if (won && state.mapIndex === 0) {
-    drawButton(ctx, buttons, { id: 'next-map', label: '▶  Play Map 2 · Twin Terraces', x: 440, y: 436, w: 400, h: 46, enabled: true, active: true });
+  rows.forEach((row, i) => ctx.fillText(row, CANVAS.width / 2, 240 + i * 28));
+  // keeper roster: who stands, with what skills
+  const rosterY = 240 + rows.length * 28 + 26;
+  ctx.font = `bold 15px ${FONT}`;
+  ctx.fillStyle = PALETTE.accent;
+  ctx.fillText('YOUR LANTERN-KEEPERS', CANVAS.width / 2, rosterY);
+  const keepers = state.units.filter((u) => u.side === 'player');
+  keepers.forEach((keeper, i) => {
+    const x = 440 + i * 135;
+    ctx.save();
+    if (!keeper.alive) ctx.globalAlpha = 0.35;
+    drawUnitSilhouette(ctx, keeper, x, rosterY + 58, 1.7);
+    ctx.restore();
+    ctx.fillStyle = keeper.alive ? PALETTE.text : PALETTE.muted;
+    ctx.font = `bold 16px ${FONT}`;
+    ctx.fillText(keeper.name, x, rosterY + 96);
+    ctx.font = `13px ${FONT}`;
+    ctx.fillStyle = keeper.alive ? '#9fd8ff' : '#ff5a4e';
+    ctx.fillText(keeper.alive ? `HP ${keeper.hp}/${keeper.maxHp}` : 'Fallen', x, rosterY + 116);
+    ctx.fillStyle = PALETTE.muted;
+    ctx.font = `12px ${FONT}`;
+    const shortSkill = { lancer: 'Charge', archer: 'Pin + Mark', warden: 'Guard·Mend·Watch', sapper: 'Blast + shove' }[keeper.cls] ?? keeper.ability;
+    ctx.fillText(shortSkill, x, rosterY + 134);
+  });
+  ctx.font = `bold 14px ${FONT}`;
+  ctx.fillStyle = PALETTE.accent;
+  ctx.fillText('3 maps · 10 unit kinds · 7 keeper skills · terrain that fights back', CANVAS.width / 2, rosterY + 160);
+  if (won && state.mapIndex < 2) {
+    drawButton(ctx, buttons, { id: 'next-map', label: `▶  Play ${state.mapIndex === 0 ? 'Map 2 · Twin Terraces' : 'Map 3 · Ember Causeway'}`, x: 440, y: 512, w: 400, h: 42, enabled: true, active: true });
   }
-  drawButton(ctx, buttons, { id: 'restart-map', label: won ? 'Replay this map' : 'Retry this map', x: 440, y: 492, w: 190, h: 44, enabled: true, active: !won });
-  drawButton(ctx, buttons, { id: 'quit-title', label: 'Title screen', x: 650, y: 492, w: 190, h: 44, enabled: true, active: false });
+  drawButton(ctx, buttons, { id: 'restart-map', label: won ? 'Replay this map' : 'Retry this map', x: 440, y: 562, w: 190, h: 40, enabled: true, active: !won });
+  drawButton(ctx, buttons, { id: 'quit-title', label: 'Title screen', x: 650, y: 562, w: 190, h: 40, enabled: true, active: false });
 }
 
 /**

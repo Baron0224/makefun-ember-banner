@@ -1,5 +1,6 @@
 // Combat maths and resolution: hit chances with explained modifiers, damage previews,
-// counterattacks, and the four special abilities (Charge, Pin, Guard/Mend, Blast).
+// counterattacks, marks and armour, blast knockback, ember-ground hazards, and the
+// keeper abilities (Charge, Pin, Guard, Mend, Blast). Mark and Overwatch live in abilities.js.
 import { COMBAT } from './config.js';
 import { terrainAt } from './maps.js';
 import { rollDamage, rollPercent } from './random.js';
@@ -25,8 +26,8 @@ export function computeHitChance(state, attacker, defender) {
   return { hit: Math.max(5, Math.min(100, hit)), lines };
 }
 
-/** Damage range for an attack, including high-ground and Charge bonuses. */
-export function computeDamageRange(state, attacker) {
+/** Damage range for an attack: high-ground, Charge and Marked bonuses, armour noted. */
+export function computeDamageRange(state, attacker, defender = null) {
   const lines = [];
   let bonus = 0;
   if (terrainAt(state.map, attacker.x, attacker.y) === 'high') {
@@ -37,6 +38,11 @@ export function computeDamageRange(state, attacker) {
     bonus += COMBAT.chargeDamage;
     lines.push(`+${COMBAT.chargeDamage} dmg Charge (${attacker.movedTiles} tiles)`);
   }
+  if (defender?.marked) {
+    bonus += COMBAT.markDamage;
+    lines.push(`+${COMBAT.markDamage} dmg Marked`);
+  }
+  if (defender?.armor) lines.push(`-${defender.armor} dmg Armoured`);
   const mid = attacker.damage + bonus;
   return { min: Math.max(1, mid - 1), max: mid + 1, lines };
 }
@@ -48,7 +54,7 @@ export function computeDamageRange(state, attacker) {
 export function buildDamagePreview(state, attacker, defender) {
   const distance = manhattanDistance(attacker.x, attacker.y, defender.x, defender.y);
   const hitInfo = computeHitChance(state, attacker, defender);
-  const dmg = computeDamageRange(state, attacker);
+  const dmg = computeDamageRange(state, attacker, defender);
   const preview = {
     attackerId: attacker.id,
     defenderId: defender.id,
@@ -64,7 +70,7 @@ export function buildDamagePreview(state, attacker, defender) {
   };
   if (isDistanceInRange(defender, distance)) {
     const counterHit = computeHitChance(state, defender, attacker);
-    const counterDmg = computeDamageRange(state, defender);
+    const counterDmg = computeDamageRange(state, defender, attacker);
     preview.counter = {
       hit: counterHit.hit,
       dmgMin: Math.max(1, Math.floor(counterDmg.min * COMBAT.counterDamageScale)),
@@ -74,7 +80,7 @@ export function buildDamagePreview(state, attacker, defender) {
   return preview;
 }
 
-/** Apply damage to a unit, honouring a Warden shield; returns a small result record. */
+/** Apply damage to a unit, honouring a Warden shield and Bulwark armour; returns a result record. */
 export function applyDamage(state, target, amount, sourceName) {
   if (target.shielded && amount > 0) {
     target.shielded = false;
@@ -82,6 +88,7 @@ export function applyDamage(state, target, amount, sourceName) {
     state.actionLog.push(`${target.name} shield absorbs`);
     return { dealt: 0, absorbed: true, died: false };
   }
+  if (target.armor > 0 && amount > 0) amount = Math.max(1, amount - target.armor);
   target.hp = Math.max(0, target.hp - amount);
   const died = target.hp === 0 && target.alive;
   if (died) target.alive = false;
@@ -128,6 +135,11 @@ export function resolveAttack(state, attacker, defender) {
     } else {
       pushLog(state, `${attacker.name} hit ${defender.name} for ${amount}${crit ? ' (crit!)' : ''}.`);
       events.push({ type: crit ? 'crit' : 'hit', x: defender.x, y: defender.y, text: `-${amount}`, targetId: defender.id });
+      if (attacker.cls === 'hexer' && defender.alive && !defender.marked) {
+        defender.marked = true;
+        pushLog(state, `${attacker.name}'s hex marks ${defender.name} — +2 damage taken!`);
+        events.push({ type: 'mark', x: defender.x, y: defender.y, text: 'Marked +2', targetId: defender.id });
+      }
       if (result.died) {
         pushLog(state, `${defender.name} falls!`);
         events.push({ type: 'death', x: defender.x, y: defender.y, text: 'Fallen', targetId: defender.id });
@@ -148,6 +160,11 @@ export function resolveAttack(state, attacker, defender) {
       } else {
         pushLog(state, `${defender.name} countered ${attacker.name} for ${amount}.`);
         events.push({ type: 'hit', x: attacker.x, y: attacker.y, text: `-${amount}`, targetId: attacker.id });
+        if (defender.cls === 'hexer' && attacker.alive && !attacker.marked) {
+          attacker.marked = true;
+          pushLog(state, `${defender.name}'s hex marks ${attacker.name} — +2 damage taken!`);
+          events.push({ type: 'mark', x: attacker.x, y: attacker.y, text: 'Marked +2', targetId: attacker.id });
+        }
         if (result.died) {
           pushLog(state, `${attacker.name} falls!`);
           events.push({ type: 'death', x: attacker.x, y: attacker.y, text: 'Fallen', targetId: attacker.id });
@@ -195,7 +212,36 @@ export function resolveMend(state, warden, ally) {
   return [{ type: 'heal', x: ally.x, y: ally.y, text: `+${healed}`, targetId: ally.id }];
 }
 
-/** Sapper's Blast: 3 damage to every unit in a 3x3 area, friends included. */
+/** Shove a blasted raider one tile away from the blast centre; blocked shoves slam for +2. */
+export function knockbackUnit(state, unit, centerX, centerY, sapper) {
+  let dx = Math.sign(unit.x - centerX);
+  let dy = Math.sign(unit.y - centerY);
+  if (dx === 0 && dy === 0) {
+    dx = Math.sign(centerX - sapper.x);
+    dy = Math.sign(centerY - sapper.y);
+  }
+  if (dx !== 0 && dy !== 0) {
+    if (Math.abs(unit.x - centerX) >= Math.abs(unit.y - centerY)) dy = 0;
+    else dx = 0;
+  }
+  const nx = unit.x + dx;
+  const ny = unit.y + dy;
+  const terrain = terrainAt(state.map, nx, ny);
+  const blocked = terrain === null || terrain === 'river'
+    || state.units.some((u) => u.alive && u.id !== unit.id && u.x === nx && u.y === ny);
+  if (blocked) {
+    const result = applyDamage(state, unit, COMBAT.knockbackCollision, 'the blast slam');
+    pushLog(state, `${unit.name} slams into the bank — +${result.dealt} damage!`);
+    return { type: 'knockback', x: unit.x, y: unit.y, text: `Slam -${result.dealt}`, targetId: unit.id, died: result.died };
+  }
+  unit.x = nx;
+  unit.y = ny;
+  const ontoEmber = terrain === 'ember';
+  pushLog(state, `${unit.name} is shoved ${ontoEmber ? 'onto the embers' : 'back'}!`);
+  return { type: 'knockback', x: nx, y: ny, text: ontoEmber ? 'Shoved onto embers!' : 'Shoved!', targetId: unit.id, died: false };
+}
+
+/** Sapper's Blast: 3 damage in a 3x3 area (friends included), and raiders are shoved back. */
 export function resolveBlast(state, sapper, centerX, centerY) {
   if (sapper.blastUses <= 0) return [];
   sapper.hasActed = true;
@@ -211,11 +257,41 @@ export function resolveBlast(state, sapper, centerX, centerY) {
     if (result.absorbed) {
       events.push({ type: 'absorbed', x: unit.x, y: unit.y, text: 'Shielded!', targetId: unit.id });
     } else {
-      events.push({ type: 'hit', x: unit.x, y: unit.y, text: `-${COMBAT.blastDamage}`, targetId: unit.id });
+      events.push({ type: 'hit', x: unit.x, y: unit.y, text: `-${result.dealt}`, targetId: unit.id });
       if (result.died) {
         pushLog(state, `${unit.name} falls!`);
         events.push({ type: 'death', x: unit.x, y: unit.y, text: 'Fallen', targetId: unit.id });
       }
+    }
+    if (unit.alive && unit.side === 'enemy') {
+      const shove = knockbackUnit(state, unit, centerX, centerY, sapper);
+      events.push(shove);
+      if (shove.died) {
+        pushLog(state, `${unit.name} falls!`);
+        events.push({ type: 'death', x: unit.x, y: unit.y, text: 'Fallen', targetId: unit.id });
+      }
+    }
+  }
+  return events;
+}
+
+/** Ember ground bites: every unit of `side` ending its phase on embers takes 3 damage. */
+export function applyTerrainHazards(state, side) {
+  const events = [];
+  for (const unit of state.units) {
+    if (!unit.alive || unit.side !== side) continue;
+    if (terrainAt(state.map, unit.x, unit.y) !== 'ember') continue;
+    const amount = Math.max(1, COMBAT.emberDamage - unit.armor);
+    unit.hp = Math.max(0, unit.hp - amount);
+    if (unit.side === 'enemy') state.stats.damageDealt += amount;
+    else state.stats.damageTaken += amount;
+    pushLog(state, `Embers scorch ${unit.name} for ${amount}!`);
+    state.actionLog.push(`embers scorch ${unit.name}`);
+    events.push({ type: 'ember', x: unit.x, y: unit.y, text: `Embers -${amount}`, targetId: unit.id });
+    if (unit.hp === 0) {
+      unit.alive = false;
+      pushLog(state, `${unit.name} falls!`);
+      events.push({ type: 'death', x: unit.x, y: unit.y, text: 'Fallen', targetId: unit.id });
     }
   }
   return events;

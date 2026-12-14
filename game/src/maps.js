@@ -1,7 +1,7 @@
-// The two hand-made maps of Ember Banner: terrain layouts plus where every unit starts.
-// Legend: '.' plain · '^' high ground · 'F' pine forest · '~' river · '=' bridge.
+// The three hand-made maps of Ember Banner: terrain layouts plus where every unit starts.
+// Legend: '.' plain · '^' high ground · 'F' pine forest · '~' river · '=' bridge · 'E' ember ground.
 
-const CHAR_TO_TERRAIN = { '.': 'plain', '^': 'high', F: 'forest', '~': 'river', '=': 'bridge' };
+const CHAR_TO_TERRAIN = { '.': 'plain', '^': 'high', F: 'forest', '~': 'river', '=': 'bridge', E: 'ember' };
 
 function parseTerrainRows(rows) {
   return rows.map((row) => [...row].map((ch) => CHAR_TO_TERRAIN[ch]));
@@ -14,13 +14,13 @@ export const MAPS = [
     terrain: parseTerrainRows([
       '..F....^....',
       '.F...~~..^..',
-      '....F~~.....',
+      '....F~~..E..',
       '..^..==..F..',
-      '.....~~...^.',
+      '..E..~~...^.',
       '.F...~~..F..',
       '....F~~.....',
       '..^..~~..^..',
-      '....F.......',
+      '....F....E..',
     ]),
     playerStarts: [
       { cls: 'lancer', x: 1, y: 4 },
@@ -36,6 +36,7 @@ export const MAPS = [
       { cls: 'runner', x: 8, y: 4 },
       { cls: 'runner', x: 11, y: 2 },
       { cls: 'runner', x: 11, y: 6 },
+      { cls: 'hexer', x: 10, y: 3, hp: 12 },
     ],
   },
   {
@@ -43,11 +44,11 @@ export const MAPS = [
     intro: 'Two rivers, two bridges, and the Ash Captain on the far terrace. Cross in force.',
     terrain: parseTerrainRows([
       '.^....F...^.',
-      '....F....F..',
+      '....F..E.F..',
       '.F....^.....',
       '~~~~==~~~~~~',
       '....^....F..',
-      '..F....^....',
+      '..F..E.^....',
       '~~~~~~==~~~~',
       '.^..F....^..',
       '....^....F..',
@@ -59,15 +60,47 @@ export const MAPS = [
       { cls: 'sapper', x: 7, y: 7 },
     ],
     enemyStarts: [
-      { cls: 'captain', x: 5, y: 1 },
-      { cls: 'brute', x: 3, y: 2, hp: 20 },
-      { cls: 'brute', x: 8, y: 1, hp: 20 },
+      { cls: 'captain', x: 5, y: 1, hp: 26 },
+      { cls: 'brute', x: 3, y: 2, hp: 18 },
+      { cls: 'brute', x: 8, y: 1, hp: 18 },
       { cls: 'slinger', x: 2, y: 0, hp: 12 },
       { cls: 'slinger', x: 9, y: 2, hp: 12 },
-      { cls: 'slinger', x: 6, y: 2, hp: 12 },
-      { cls: 'runner', x: 10, y: 0 },
-      { cls: 'runner', x: 1, y: 2 },
-      { cls: 'runner', x: 10, y: 5 },
+      { cls: 'runner', x: 10, y: 0, hp: 11 },
+      { cls: 'runner', x: 1, y: 2, hp: 11 },
+      { cls: 'runner', x: 10, y: 5, hp: 11 },
+      { cls: 'hexer', x: 4, y: 1, hp: 12 },
+      { cls: 'bulwark', x: 6, y: 4, hp: 22 },
+    ],
+  },
+  {
+    name: 'Map 3 · Ember Causeway',
+    intro: 'A burnt causeway over two channels. The ground itself bites — shove raiders onto the embers.',
+    terrain: parseTerrainRows([
+      '.^..F..E..^.',
+      '..F...~~....',
+      '....E.~~.F..',
+      '.^^..==..^^.',
+      '..F..~~...F.',
+      '....E~~..^..',
+      '.^...==...F.',
+      '..F..~~..E..',
+      '....^....F..',
+    ]),
+    playerStarts: [
+      { cls: 'lancer', x: 1, y: 7 },
+      { cls: 'archer', x: 0, y: 8 },
+      { cls: 'warden', x: 2, y: 8 },
+      { cls: 'sapper', x: 1, y: 6 },
+    ],
+    enemyStarts: [
+      { cls: 'captain', x: 8, y: 1, hp: 24 },
+      { cls: 'bulwark', x: 7, y: 3, hp: 24 },
+      { cls: 'hexer', x: 9, y: 0, hp: 13 },
+      { cls: 'hexer', x: 10, y: 4, hp: 13 },
+      { cls: 'brute', x: 8, y: 2, hp: 20 },
+      { cls: 'brute', x: 9, y: 6, hp: 20 },
+      { cls: 'slinger', x: 11, y: 1, hp: 13 },
+      { cls: 'runner', x: 7, y: 6, hp: 11 },
     ],
   },
 ];

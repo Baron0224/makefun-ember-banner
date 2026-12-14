@@ -4,7 +4,8 @@
 // Pure state helpers are exported for tests; browser wiring runs only in a browser.
 import { computeEnemyIntents, enemyActivationOrder, executeEnemyActivation, planEnemyActivation } from './ai.js';
 import { isMuted, playBlast, playDeath, playDefeatTone, playHit, playMissWhoosh, playMoveTick, playSupport, playVictoryJingle, toggleMute } from './audio.js';
-import { buildDamagePreview, pushLog, resolveAttack, resolveBlast, resolveGuard, resolveMend, resolvePin } from './combat.js';
+import { resolveMark, resolveOverwatchSet } from './abilities.js';
+import { applyTerrainHazards, buildDamagePreview, pushLog, resolveAttack, resolveBlast, resolveGuard, resolveMend, resolvePin } from './combat.js';
 import { SAVE_KEY } from './config.js';
 import { createInput } from './input.js';
 import { MAPS } from './maps.js';
@@ -65,7 +66,7 @@ export function attackableFoes(state, unit) {
 /** Valid targets for the current ability mode (guard/mend allies, blast tiles handled apart). */
 export function abilityTargets(state, unit, mode) {
   if (!unit || unit.hasActed) return [];
-  if (mode === 'attack' || mode === 'pin') return attackableFoes(state, unit);
+  if (mode === 'attack' || mode === 'pin' || mode === 'mark') return attackableFoes(state, unit);
   if (mode === 'guard') {
     return livingUnits(state.units, 'player').filter((a) => a.id !== unit.id && manhattanDistance(unit.x, unit.y, a.x, a.y) === 1);
   }
@@ -78,6 +79,7 @@ export function abilityTargets(state, unit, mode) {
 const FLOATER_COLORS = {
   hit: '#ffd94d', crit: '#ff9a3d', miss: '#9fd8ff', death: '#ff5a4e',
   heal: '#63d68a', guard: '#7ac2ff', pin: '#ffd94d', absorbed: '#7ac2ff', blast: '#ff9a3d',
+  mark: '#ff7ad9', overwatch: '#7ac2ff', knockback: '#ffd94d', ember: '#ff9a3d',
 };
 
 function eventsToFloaters(events) {
@@ -95,23 +97,26 @@ function playEventSounds(events) {
     else if (event.type === 'miss') playMissWhoosh();
     else if (event.type === 'death') playDeath();
     else if (event.type === 'blast') playBlast();
-    else if (event.type === 'heal' || event.type === 'guard' || event.type === 'pin' || event.type === 'absorbed') playSupport();
+    else if (event.type === 'heal' || event.type === 'guard' || event.type === 'pin' || event.type === 'absorbed' || event.type === 'mark' || event.type === 'overwatch') playSupport();
+    else if (event.type === 'knockback' || event.type === 'ember') playHit(false);
   }
 }
 
 // ================= browser controller (never runs in Node tests) =================
 
-function readMap2Unlocked() {
+/** Highest map count unlocked (1 = only Map 1); stored as a plain number string. */
+function readUnlockedMaps() {
   try {
-    return window.localStorage.getItem(SAVE_KEY) === '2';
+    const value = Number.parseInt(window.localStorage.getItem(SAVE_KEY) ?? '', 10);
+    return Number.isInteger(value) ? Math.min(MAPS.length, Math.max(1, value)) : 1;
   } catch {
-    return false;
+    return 1;
   }
 }
 
-function saveMap2Unlocked() {
+function saveUnlockedMaps(count) {
   try {
-    window.localStorage.setItem(SAVE_KEY, '2');
+    window.localStorage.setItem(SAVE_KEY, String(count));
   } catch {
     // storage may be off; the unlock then lasts this visit only
   }
@@ -144,7 +149,7 @@ function startBrowserGame() {
     hint: '',
     stars: 0,
     muted: false,
-    map2Unlocked: readMap2Unlocked(),
+    unlockedMaps: readUnlockedMaps(),
     time: 0,
   };
   let enemyQueue = [];
@@ -210,10 +215,8 @@ function startBrowserGame() {
     if (end === 'victory') {
       view.stars = computeStars(view.state);
       view.screen = SCREEN_VICTORY;
-      if (view.state.mapIndex === 0) {
-        view.map2Unlocked = true;
-        saveMap2Unlocked();
-      }
+      view.unlockedMaps = Math.min(MAPS.length, Math.max(view.unlockedMaps, view.state.mapIndex + 2));
+      saveUnlockedMaps(view.unlockedMaps);
       playVictoryJingle();
       announce('Victory. The valley holds.');
       return;
@@ -237,7 +240,9 @@ function startBrowserGame() {
     if (!target || !target.alive) return;
     const events = view.abilityMode === 'pin'
       ? resolvePin(view.state, unit, target)
-      : resolveAttack(view.state, unit, target);
+      : view.abilityMode === 'mark'
+        ? resolveMark(view.state, unit, target)
+        : resolveAttack(view.state, unit, target);
     afterPlayerAction(events);
   }
 
@@ -254,6 +259,17 @@ function startBrowserGame() {
   }
 
   function beginEnemyPhase() {
+    const hazardEvents = applyTerrainHazards(view.state, 'player');
+    if (hazardEvents.length > 0) {
+      view.floaters.push(...eventsToFloaters(hazardEvents));
+      playEventSounds(hazardEvents);
+      if (checkGameEnd(view.state) === 'defeat') {
+        view.screen = SCREEN_DEFEAT;
+        playDefeatTone();
+        announce('Defeat. The lanterns fall.');
+        return;
+      }
+    }
     view.state.phase = 'enemy';
     view.selectedId = null;
     view.preview = null;
@@ -269,6 +285,11 @@ function startBrowserGame() {
   }
 
   function finishEnemyPhase() {
+    const hazardEvents = applyTerrainHazards(view.state, 'enemy');
+    if (hazardEvents.length > 0) {
+      view.floaters.push(...eventsToFloaters(hazardEvents));
+      playEventSounds(hazardEvents);
+    }
     const end = checkGameEnd(view.state);
     if (end === 'defeat') {
       view.screen = SCREEN_DEFEAT;
@@ -279,6 +300,8 @@ function startBrowserGame() {
     if (end === 'victory') {
       view.stars = computeStars(view.state);
       view.screen = SCREEN_VICTORY;
+      view.unlockedMaps = Math.min(MAPS.length, Math.max(view.unlockedMaps, view.state.mapIndex + 2));
+      saveUnlockedMaps(view.unlockedMaps);
       playVictoryJingle();
       return;
     }
@@ -343,7 +366,8 @@ function startBrowserGame() {
     switch (button.id) {
       case 'start-map-1': startMap(0); break;
       case 'start-map-2': startMap(1); break;
-      case 'next-map': startMap(1); break;
+      case 'start-map-3': startMap(2); break;
+      case 'next-map': startMap(Math.min(MAPS.length - 1, view.state.mapIndex + 1)); break;
       case 'restart-map': startMap(view.state.mapIndex); break;
       case 'quit-title': view.screen = SCREEN_TITLE; break;
       case 'resume': view.screen = SCREEN_PLAY; break;
@@ -351,6 +375,10 @@ function startBrowserGame() {
       case 'end-turn': if (view.state.phase === 'player') beginEnemyPhase(); break;
       case 'mode-attack': view.abilityMode = 'attack'; view.preview = null; refreshSelectionDerived(); break;
       case 'mode-pin': view.abilityMode = 'pin'; view.preview = null; refreshSelectionDerived(); break;
+      case 'mode-mark': view.abilityMode = 'mark'; view.preview = null; refreshSelectionDerived(); break;
+      case 'mode-overwatch':
+        if (unit && !unit.hasActed) afterPlayerAction(resolveOverwatchSet(view.state, unit));
+        break;
       case 'mode-guard': view.abilityMode = 'guard'; view.preview = null; refreshSelectionDerived(); break;
       case 'mode-mend': view.abilityMode = 'mend'; view.preview = null; refreshSelectionDerived(); break;
       case 'mode-blast': view.abilityMode = 'blast'; view.preview = null; refreshSelectionDerived(); break;
@@ -396,7 +424,7 @@ function startBrowserGame() {
       }
     }
     // Attack / Pin targeting: first click previews, second click confirms.
-    if (unit && clicked?.side === 'enemy' && (view.abilityMode === 'attack' || view.abilityMode === 'pin')) {
+    if (unit && clicked?.side === 'enemy' && (view.abilityMode === 'attack' || view.abilityMode === 'pin' || view.abilityMode === 'mark')) {
       const valid = attackableFoes(state, unit).some((f) => f.id === clicked.id);
       if (valid) {
         if (view.previewLocked && view.preview?.defenderId === clicked.id) {
@@ -437,7 +465,7 @@ function startBrowserGame() {
     const unit = selectedUnit();
     if (view.screen === SCREEN_PLAY && view.state.phase === 'player' && unit) {
       refreshSelectionDerived();
-      if (!view.previewLocked && (view.abilityMode === 'attack' || view.abilityMode === 'pin') && view.hover) {
+      if (!view.previewLocked && (view.abilityMode === 'attack' || view.abilityMode === 'pin' || view.abilityMode === 'mark') && view.hover) {
         const hovered = unitAt(view.state.units, view.hover.x, view.hover.y);
         if (hovered?.side === 'enemy' && attackableFoes(view.state, unit).some((f) => f.id === hovered.id)) {
           view.preview = buildDamagePreview(view.state, unit, hovered);
@@ -519,7 +547,7 @@ function startBrowserGame() {
     }
     if (scene.view.hint) view.hint = scene.view.hint;
     view.attackTargets = abilityTargets(view.state, selectedUnit(), view.abilityMode);
-    view.intents = view.state.phase === 'player' ? computeEnemyIntents(view.state) : new Map();
+    view.intents = scene.view.intents ?? (view.state.phase === 'player' ? computeEnemyIntents(view.state) : new Map());
     // Paint once synchronously so the frame exists even before the first animation tick,
     // then twice more across frames before signalling readiness.
     renderer.draw(view);

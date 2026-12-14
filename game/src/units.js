@@ -31,6 +31,9 @@ export function createUnit(cls, side, x, y) {
     movedTiles: 0,
     rooted: false,
     shielded: false,
+    marked: false,
+    overwatch: false,
+    armor: cls === 'bulwark' ? 2 : 0,
     mendUses: cls === 'warden' ? 2 : 0,
     blastUses: cls === 'sapper' ? 2 : 0,
     startX: x,
@@ -73,11 +76,13 @@ export function livingUnits(units, side) {
   return units.filter((u) => u.alive && u.side === side);
 }
 
-/** Reset a unit for its side's new phase: fresh move and action, root cleared after use. */
+/** Reset a unit for its side's new phase: fresh move and action, marks and overwatch spent. */
 export function resetUnitForPhase(unit) {
   unit.hasMoved = false;
   unit.hasActed = false;
   unit.movedTiles = 0;
+  unit.marked = false;
+  unit.overwatch = false;
   unit.startX = unit.x;
   unit.startY = unit.y;
 }
